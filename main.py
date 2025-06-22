@@ -117,37 +117,53 @@ class GoProPlus:
             "access_token": self.auth_token,
         }
 
-        resp = requests.get(
-            url,
-            params=params,
-            headers=self.default_headers(),
-            cookies=self.default_cookies(),
-            stream=True)
+        # Add retry mechanism
+        max_retries = 3
+        retry_count = 0
 
-        if resp.status_code != 200:
-            print("request failed with status code: {} and error: {}".format(resp.status_code, self.parse_error(resp)))
-            return False
+        while retry_count < max_retries:
+            try:
+                resp = requests.get(
+                    url,
+                    params=params,
+                    headers=self.default_headers(),
+                    cookies=self.default_cookies(),
+                    stream=True)
 
-        downloaded_size = 0
-        print('downloading to {}'.format(filepath))
-        with open(filepath, 'wb') as file:
-            # Iterate over the response in chunks 8K chunks
-            for chunk in resp.iter_content(chunk_size=8192):
-                # Write the chunk to the file
-                file.write(chunk)
+                if resp.status_code != 200:
+                    print("request failed with status code: {} and error: {}".format(resp.status_code, self.parse_error(resp)))
+                    return False
 
-                # Update the downloaded size
-                downloaded_size += len(chunk)
-                progress = ((downloaded_size / 1024) / 1024)
+                downloaded_size = 0
+                print('downloading to {}'.format(filepath))
+                with open(filepath, 'wb') as file:
+                    # Iterate over the response in chunks 8K chunks
+                    for chunk in resp.iter_content(chunk_size=8192):
+                        if chunk:  # filter out keep-alive chunks
+                            # Write the chunk to the file
+                            file.write(chunk)
 
-                if progress_mode == "inline":
-                    # Print the progress
-                    print(f"\rdownloaded: {progress:.2f}MB ({downloaded_size}) bytes", end='')
+                            # Update the downloaded size
+                            downloaded_size += len(chunk)
+                            progress = ((downloaded_size / 1024) / 1024)
 
-                if progress_mode == "newline":
-                    print(f"downloaded: {progress:.2f}MB ({downloaded_size}) bytes")
+                            if progress_mode == "inline":
+                                # Print the progress
+                                print(f"\rdownloaded: {progress:.2f}MB ({downloaded_size}) bytes", end='')
 
-        print("\ndownload completed!")
+                            if progress_mode == "newline":
+                                print(f"downloaded: {progress:.2f}MB ({downloaded_size}) bytes")
+
+                print("\ndownload completed!")
+                return True
+
+            except (requests.exceptions.ChunkedEncodingError, requests.exceptions.ConnectionError) as e:
+                retry_count += 1
+                if retry_count < max_retries:
+                    print(f"\nDownload failed, retrying ({retry_count}/{max_retries})...")
+                else:
+                    print(f"\nFailed to download after {max_retries} attempts: {str(e)}")
+                    return False
 
 
 def main():
