@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <section class="panel-stack">
+    <article class="panel">
+      <div class="panel-header">
+        <div>
+          <p class="eyebrow">Credentials</p>
+          <h2>Connect the downloader</h2>
+        </div>
+      </div>
+
+      <form action="{{ url_for('setup.save_credentials') }}" method="post" class="form-grid">
+        <label class="field">
+          <span>Auth token</span>
+          <input id="auth_token" name="auth_token" value="{{ auth_token }}" required autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>User ID</span>
+          <input id="user_id" name="user_id" value="{{ user_id }}" required autocomplete="off" />
+        </label>
+        <label class="field field-wide">
+          <span>Download folder</span>
+          <div class="path-picker">
+            <input id="download_path" name="download_path" value="{{ download_path }}" required autocomplete="off" />
+            <button type="button" class="button secondary" data-open-folder-picker>Browse</button>
+          </div>
+        </label>
+        <div class="field field-actions">
+          <span class="field-label-spacer">&nbsp;</span>
+          <button type="submit" class="button">Save and validate</button>
+        </div>
+      </form>
+    </article>
+
+    <article class="panel">
+      <div class="panel-header">
+        <div>
+          <p class="eyebrow">File browser</p>
+          <h2>Pick a safe download folder</h2>
+        </div>
+      </div>
+
+      <div class="browser-toolbar">
+        <button type="button" class="button secondary" data-open-folder-picker>Open folder picker</button>
+        <div class="browser-root-list">
+          {% for root in browser_roots %}
+            <button type="button" class="root-chip" data-open-root="{{ root.path }}">{{ root.label }}</button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="breadcrumb" id="current-breadcrumb">{{ download_path }}</div>
+      <div class="browser-hint muted">Use the picker to browse folders, then save the selected path.</div>
+    </article>
+  </section>
+{% endblock %}

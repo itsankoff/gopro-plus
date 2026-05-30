@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <section class="panel-stack">
+    <article class="panel">
+      <div class="panel-header">
+        <div>
+          <p class="eyebrow">Media</p>
+          <h2>Load and download</h2>
+        </div>
+      </div>
+
+      <form action="{{ url_for('downloads.fetch_media') }}" method="post" class="form-grid">
+        <label class="field">
+          <span>Start page</span>
+          <input name="start_page" type="number" min="1" value="{{ start_page }}" required />
+        </label>
+        <label class="field">
+          <span>Pages</span>
+          <input name="pages" type="number" min="1" value="{{ pages }}" required />
+        </label>
+        <label class="field">
+          <span>Per page</span>
+          <input name="per_page" type="number" min="1" value="{{ per_page }}" required />
+        </label>
+        <div class="field field-actions">
+          <span class="field-label-spacer">&nbsp;</span>
+          <button type="submit" class="button secondary">Load media</button>
+        </div>
+      </form>
+
+      <div class="action-row">
+        <form action="{{ url_for('downloads.download_all') }}" method="post">
+          <button type="submit" class="button secondary">Download all media</button>
+        </form>
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="panel-header">
+        <div>
+          <p class="eyebrow">Download tools</p>
+          <h2>Open a dedicated management page</h2>
+        </div>
+      </div>
+
+      <div class="quick-actions">
+        <a class="quick-action" href="{{ url_for('download_index.download_index_page') }}">Manage index</a>
+        <a class="quick-action" href="{{ url_for('download_tracker.download_tracker_page') }}">Open tracker</a>
+        <a class="quick-action" href="{{ url_for('download_files.download_files_page') }}">Manage files</a>
+      </div>
+    </article>
+  </section>
+
+  {% if media_pages %}
+    <section class="panel" style="margin-top:1rem;">
+      <div class="panel-header">
+        <div>
+          <p class="eyebrow">Loaded media</p>
+          <h2>Pages ready for download</h2>
+        </div>
+      </div>
+      <div class="media-grid">
+        {% for page, media in media_pages.items() %}
+          <article class="media-page-card">
+            <div class="media-page-head">
+              <div>
+                <h3>Page {{ page }}</h3>
+                <div class="muted">{{ media|length }} items</div>
+              </div>
+              <form action="{{ url_for('downloads.download_page') }}" method="post">
+                <input type="hidden" name="page" value="{{ page }}" />
+                <input type="hidden" name="ids" value="{{ media | map(attribute='id') | join(',') }}" />
+                <button type="submit" class="button secondary">Download page</button>
+              </form>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

@@ -2,15 +2,29 @@ FROM python:3.10-slim
 
 WORKDIR /app
 
-# Copy application files
-COPY requirements.txt /app
-COPY main.py /app
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
 
-RUN pip install --no-cache-dir -r requirements.txt
+# Copy application files
+COPY pyproject.toml /app
+COPY requirements.txt /app
+COPY src /app/src
+COPY main.py /app
+COPY web_ui.py /app
+COPY templates /app/templates
+COPY static /app/static
+COPY entrypoint.sh /app/entrypoint.sh
+
+RUN pip install --no-cache-dir --disable-pip-version-check -r requirements.txt \
+	&& pip install --no-cache-dir --disable-pip-version-check -e /app \
+	&& addgroup --system appgroup \
+	&& adduser --system --ingroup appgroup appuser \
+	&& sed -i 's/\r$//' /app/entrypoint.sh \
+	&& chmod +x /app/entrypoint.sh \
+	&& mkdir -p /app/download \
+	&& chown -R appuser:appgroup /app
 
 # Default environment variables
-ENV AUTH_TOKEN="<GOPRO_AUTH_TOKEN>"
-ENV USER_ID="<GOPRO_USER_ID>"
 ENV ACTION="download"
 ENV START_PAGE="1"
 # Should mean all
@@ -23,9 +37,17 @@ ENV PER_PAGE="15"
 ENV DOWNLOAD_PATH="./download"
 ENV PROGRESS_MODE="noline"
 
-# Add entrypoint script
-COPY entrypoint.sh /app/entrypoint.sh
-RUN chmod +x /app/entrypoint.sh
+# Web UI configuration
+ENV MODE="cli"
+ENV WEB_UI_HOST="0.0.0.0"
+ENV WEB_UI_PORT="8080"
+EXPOSE 8080
 
-# Use the entrypoint script to handle the creation of directories
-ENTRYPOINT ["/app/entrypoint.sh"]
+# Run as non-root user by default.
+USER appuser
+
+# Keep a lightweight local health check that does not depend on external APIs.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD python3 -c "import sys; sys.exit(0)"
+
+# Use the startup script as the default command.
+CMD ["/app/entrypoint.sh"]

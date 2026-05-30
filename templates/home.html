@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <section class="panel how-to-panel">
+    <div class="panel-header">
+      <div>
+        <p class="eyebrow">Getting started</p>
+        <h2>How to use this dashboard</h2>
+      </div>
+    </div>
+    <ol class="how-to-steps">
+      <li class="how-to-step">
+        <div class="how-to-num">1</div>
+        <div class="how-to-content">
+          <strong>Setup credentials</strong>
+          <p class="muted">Open Setup credentials, save auth token and user id, and choose a download folder.</p>
+        </div>
+      </li>
+      <li class="how-to-step">
+        <div class="how-to-num">2</div>
+        <div class="how-to-content">
+          <strong>Build media index</strong>
+          <p class="muted">Open Download management and build the index so clips are grouped by date.</p>
+        </div>
+      </li>
+      <li class="how-to-step">
+        <div class="how-to-num">3</div>
+        <div class="how-to-content">
+          <strong>Download and retry</strong>
+          <p class="muted">Start date downloads and use Download tracker to retry only failed chunks.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="section-grid" style="margin-top: 1rem;">
+    <article class="panel panel-hero">
+      <div class="panel-header">
+        <div>
+          <p class="eyebrow">Dashboard</p>
+          <h2>System overview</h2>
+        </div>
+        <span class="pill {{ 'pill-success' if is_valid else 'pill-warning' }}">
+          {{ 'Ready' if is_valid else 'Needs credentials' }}
+        </span>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Downloaded files</div>
+          <div class="stat-value">{{ dashboard.download_count }}</div>
+          <div class="stat-meta">{{ dashboard.download_size_mb }} MB total</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Indexed clips</div>
+          <div class="stat-value">{{ media_index_summary.total_items if media_index_summary else '—' }}</div>
+          <div class="stat-meta">{{ ('across ' ~ media_index_summary.total_dates ~ ' dates') if media_index_summary else 'Index not built yet' }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Storage usage</div>
+          <div class="stat-value">{{ storage.percent }}%</div>
+          <div class="stat-meta">{{ storage.used_gb }} / {{ storage.total_gb }} GB used</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Connection</div>
+          <div class="stat-value">{{ 'Online' if is_valid else 'Offline' }}</div>
+          <div class="stat-meta">{{ 'GoPro API authenticated' if is_valid else 'Save credentials to continue' }}</div>
+        </div>
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="panel-header">
+        <div>
+          <p class="eyebrow">Quick actions</p>
+          <h2>Next step</h2>
+        </div>
+      </div>
+      <div class="quick-actions">
+        <a href="{{ url_for('setup.setup_page') }}" class="quick-action">Setup credentials</a>
+        <a href="{{ url_for('downloads.download_management_page') }}" class="quick-action">Open download management</a>
+        <a href="{{ url_for('system.system_page') }}" class="quick-action">Open other pages</a>
+      </div>
+    </article>
+  </section>
+{% endblock %}

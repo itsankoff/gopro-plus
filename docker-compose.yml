@@ -1,0 +1,29 @@
+services:
+  gopro-plus-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gopro-plus
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      MODE: web-ui
+      WEB_UI_HOST: "0.0.0.0"
+      WEB_UI_PORT: "8080"
+      # Credentials - set these in your .env file
+      GOPRO_AUTH_TOKEN: ${GOPRO_AUTH_TOKEN:-}
+      GOPRO_USER_ID: ${GOPRO_USER_ID:-}
+      # Optional: custom secret key for session security
+      WEB_UI_SECRET: ${WEB_UI_SECRET:-}
+    volumes:
+      # Bind mount to D:\GoProBackup for persistent storage
+      - D:\GoProBackup:/app/download
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import sys; sys.exit(0)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+

@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <section class="panel" id="downloads">
+    <div class="panel-header">
+      <div>
+        <p class="eyebrow">Downloads</p>
+        <h2>Saved files</h2>
+      </div>
+      <div class="downloads-tools">
+        <input id="downloads-search" type="search" placeholder="Search files" aria-label="Search files" />
+        <button type="button" class="button secondary" data-select-all-downloads>Select all</button>
+      </div>
+    </div>
+
+    {% if downloads %}
+      <form action="{{ url_for('download_files.bulk_delete_files') }}" method="post" id="downloads-form">
+        <div class="table-wrap">
+          <table class="downloads-table">
+            <thead>
+              <tr>
+                <th></th>
+                <th>File</th>
+                <th>Size</th>
+                <th>Modified</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="downloads-table-body">
+              {% for file in downloads %}
+                <tr data-file-row data-file-name="{{ file.name|lower }}">
+                  <td><input type="checkbox" name="files" value="{{ file.name }}" class="download-select" /></td>
+                  <td><strong>{{ file.name }}</strong></td>
+                  <td>{{ file.size_mb }} MB</td>
+                  <td>{{ file.modified }}</td>
+                  <td class="row-actions">
+                    <a href="{{ url_for('download_files.download_file', filename=file.name) }}" class="text-link">Open</a>
+                    <button type="submit" class="text-button danger-link" formaction="{{ url_for('download_files.delete_file', filename=file.name) }}" formmethod="post">Delete</button>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="action-row">
+          <button type="submit" class="button danger">Delete selected</button>
+        </div>
+      </form>
+    {% else %}
+      <p class="muted">No zip files found yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel" id="files-by-date" style="margin-top: 1rem;">
+    <div class="panel-header">
+      <div>
+        <p class="eyebrow">Downloaded by date</p>
+        <h2>Local zip files grouped by save date</h2>
+      </div>
+      <span class="muted">{{ date_groups | length }} date{{ 's' if date_groups | length != 1 else '' }}</span>
+    </div>
+
+    {% if date_groups %}
+      <form action="{{ url_for('download_files.download_by_dates') }}" method="post" id="dates-form" class="dates-form">
+        <div class="dates-toolbar">
+          <button type="button" class="button secondary" id="select-all-dates">Select all</button>
+          <button type="button" class="button secondary" id="clear-all-dates">Clear all</button>
+          <span id="dates-count-badge" class="pill pill-neutral">0 date(s) selected</span>
+        </div>
+
+        <div class="date-grid">
+          {% for group in date_groups %}
+            <article class="date-card">
+              <div class="date-card-header">
+                <input type="checkbox" name="dates" value="{{ group.date }}" class="date-select" data-date="{{ group.date }}" />
+                <span class="date-card-date">{{ group.date }}</span>
+                <span class="pill pill-neutral">{{ group.count }} file{{ 's' if group.count != 1 else '' }}</span>
+              </div>
+              <div class="date-card-meta muted">{{ group.size_mb }} MB total</div>
+
+              <details class="date-card-files">
+                <summary>Show files</summary>
+                <ul class="date-file-list">
+                  {% for f in group.files %}
+                    <li>
+                      <a href="{{ url_for('download_files.download_file', filename=f.name) }}" class="text-link">{{ f.name }}</a>
+                      <span class="muted">{{ f.size_mb }} MB</span>
+                    </li>
+                  {% endfor %}
+                </ul>
+              </details>
+
+              <a href="{{ url_for('download_files.download_by_date', date=group.date) }}" class="button secondary date-download-btn">
+                Download this date ({{ group.count }})
+              </a>
+            </article>
+          {% endfor %}
+        </div>
+
+        <div class="dates-actions">
+          <button type="submit" class="button" id="bulk-download-btn" disabled>
+            <span id="bulk-download-text">Download selected</span>
+          </button>
+        </div>
+      </form>
+    {% else %}
+      <p class="muted">No files downloaded yet.</p>
+    {% endif %}
+  </section>
+{% endblock %}

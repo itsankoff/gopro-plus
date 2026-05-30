@@ -21,6 +21,8 @@ __pycache__/
 
 # output artifacts
 *.zip
+*.part
+download/
 
 # C extensions
 *.so

@@ -10,8 +10,8 @@ the GoPro Plus media library from the command line. This project aims to provide
 a convenient way to access and manage your GoPro media without the need
 to use the web interface.
 
-* 🐳 Docker hub: https://hub.docker.com/r/itsankoff/gopro
-* 📝 Article: https://thetooth.io/blog/gopro-plus-downloader/
+* 🐳 Docker hub: [https://hub.docker.com/r/itsankoff/gopro](https://hub.docker.com/r/itsankoff/gopro)
+* 📝 Article: [https://thetooth.io/blog/gopro-plus-downloader/](https://thetooth.io/blog/gopro-plus-downloader/)
 
 
 ## Usage (Docker environment)
@@ -22,7 +22,7 @@ For `<AUTH_TOKEN>` and `<USER_ID>` check [Environment Variables](#environment-va
 
 or
 
-```
+```bash
 docker run \
 --name gopro-downloader
 -e AUTH_TOKEN='<AUTH_TOKEN>' \
@@ -48,6 +48,19 @@ Supported Docker ENV variable options:
 
 ## Environment Variables
 
+### For Docker Compose Users
+
+Simply copy `.env.example` to `.env` and fill in your credentials:
+
+```bash
+cp .env.example .env
+# Then edit .env and add your GOPRO_AUTH_TOKEN and GOPRO_USER_ID
+```
+
+The `.env` file will be automatically loaded when you run `docker-compose up`.
+
+### For Other Setups
+
 To set up `AUTH_TOKEN` as an environment variable, you'll need to retrieve
 your JWT token by logging into your GoPro Plus media library account.
 
@@ -57,8 +70,8 @@ your JWT token by logging into your GoPro Plus media library account.
 4. Go to the Network Tab on the Developer Tools console.
 5. In the Filter field enter - `user`
 6. Open the request and find the Cookies tab in the Sub Preview. You need to find the two mandatory cookies:
-    * `gp_access_token` - usually starts with `eyJhbGc...`. Copy this long sequence of gibberish characters into the env variable `AUTH_TOKEN`
-    * `gp_user_id` - the user ID. Copy this ID into the env variable `USER_ID`
+    * `gp_access_token` - usually starts with `eyJhbGc...`. Copy this long sequence of gibberish characters into the env variable `AUTH_TOKEN` (or `GOPRO_AUTH_TOKEN` for Docker)
+    * `gp_user_id` - the user ID. Copy this ID into the env variable `USER_ID` (or `GOPRO_USER_ID` for Docker)
 
 For Docker:
 ```bash
@@ -113,6 +126,114 @@ To run GoPro Plus locally on your machine, follow these steps:
 ## Local Usage
 
 * `./gopro` - running the help section
+
+## Local Web UI
+
+The project also includes a small local web UI for credentials, folder selection, and download management.
+
+1. Install dependencies:
+
+```bash
+pip3 install -r requirements.txt
+```
+
+2. Start the web UI:
+
+```bash
+python3 web_ui.py
+```
+
+3. Open the app in your browser:
+
+* [http://127.0.0.1:8080](http://127.0.0.1:8080)
+
+What you can do in the UI:
+
+* Save and validate `AUTH_TOKEN` and `USER_ID`
+* Choose and approve a download folder with the folder picker
+* Browse media pages (`start page`, `pages`, `per page`)
+* Download a selected page as a `.zip`
+* Download all media with one action
+* Open and delete downloaded zip files from the download table
+* Browse Windows drive roots, Docker Desktop mounts, and WSL paths when available
+
+## Docker Web UI
+
+### Quick Start (with Docker Compose) - Recommended ⭐
+
+For persistent storage of credentials, settings, and download progress:
+
+1. Copy the environment file and configure your credentials:
+```bash
+cp .env.example .env
+# Edit .env and add your GOPRO_AUTH_TOKEN and GOPRO_USER_ID
+```
+
+2. Start the application:
+```bash
+docker-compose up -d
+```
+
+3. Open [http://127.0.0.1:8080](http://127.0.0.1:8080) in your browser
+
+Your data will persist even after rebuilding the container. All credentials, settings, and download progress are stored in the `gopro-data` Docker volume.
+
+### Manual Docker Command
+
+If you prefer not to use Docker Compose:
+
+```bash
+docker build -t gopro-plus-local .
+docker run --rm --name gopro-webui -p 8080:8080 -e MODE=web-ui -v ./download:/app/download gopro-plus-local
+```
+
+Or use the Makefile shortcut:
+
+```bash
+make web-ui-docker
+```
+
+⚠️ **Note:** This approach stores data in `./download` which may be lost on rebuild. Use Docker Compose for persistent storage.
+
+## Persistent Storage
+
+When using Docker Compose, all application data is stored in the `gopro-data` Docker volume. This includes:
+
+* **Credentials** - GOPRO_AUTH_TOKEN and GOPRO_USER_ID (via .env file)
+* **Settings** - `.ui-settings.json` - approved locations and download folder preferences
+* **Download Manifest** - `.download_manifest.json` - tracks which media has been downloaded
+* **Download Progress** - `.download_tracker.json` - chunk-level progress for resumed downloads
+* **Download Verification** - `.download_verification.json` - stores the last cloud-vs-local coverage check
+
+### Backing Up Your Data
+
+To backup your data:
+
+```bash
+# Inspect the volume location
+docker volume inspect gopro-data
+
+# Or create a backup by copying from the volume
+docker run --rm -v gopro-data:/data -v $(pwd):/backup \
+  busybox tar czf /backup/gopro-data-backup.tar.gz -C /data .
+
+# Restore from backup
+docker run --rm -v gopro-data:/data -v $(pwd):/backup \
+  busybox tar xzf /backup/gopro-data-backup.tar.gz -C /data
+```
+
+### Using a Host Directory Instead of Docker Volume
+
+If you prefer to store data on your host machine instead of a Docker volume, edit `docker-compose.yml`:
+
+```yaml
+volumes:
+  # Replace: gopro-data:/app/download
+  # With: ./gopro-data:/app/download
+  - ./gopro-data:/app/download
+```
+
+This creates a `./gopro-data` folder on your host that persists across container rebuilds.
 
 ## Dev Tooling
 

@@ -1,4 +1,4 @@
-.PHONY: help, docker, release
+.PHONY: help, docker, release, lock, web-ui, web-ui-docker
 
 help:
 	@echo "Makefile for managing Docker container and image builds for the GoPro project."
@@ -12,6 +12,9 @@ help:
 	@echo "  clean        Stop and remove the Docker container."
 	@echo "  docker       Build the Docker image for the current platform."
 	@echo "  release      Build and push the multi-platform Docker image."
+	@echo "  lock         Refresh Python deps and regenerate requirements.lock.txt."
+	@echo "  web-ui       Start the local web UI on http://127.0.0.1:8080."
+	@echo "  web-ui-docker Start the web UI in Docker on http://127.0.0.1:8080."
 	@echo
 	@echo "Environment Variables:"
 	@echo "  ACTION        Action to perform inside the container (default: 'download')."
@@ -47,6 +50,7 @@ BUILD_PLATFORMS ?= linux/amd64,linux/arm64,linux/arm/v7
 IMAGE := itsankoff/gopro
 VERSION := $(shell cat VERSION.txt)
 IMAGE_WITH_VERSION = $(IMAGE):$(VERSION)
+PYTHON ?= python3
 
 run: clean
 	@docker run -d --name $(CONTAINER_NAME) \
@@ -73,4 +77,17 @@ docker:
 
 release:
 	@docker buildx build --platform $(BUILD_PLATFORMS) -t $(IMAGE_WITH_VERSION) -t $(IMAGE):latest --push .
+
+lock:
+	@$(PYTHON) -m pip install -r requirements.txt
+	@$(PYTHON) -m pip freeze > requirements.lock.txt
+	@echo "requirements.lock.txt updated"
+
+web-ui:
+	@$(PYTHON) -m pip install -e . > /dev/null 2>&1 || true
+	@$(PYTHON) web_ui.py
+
+web-ui-docker:
+	@docker build -t gopro-plus-local . && \
+	docker run --rm --name gopro-webui -p 8080:8080 -e MODE=web-ui -v ./download:/app/download gopro-plus-local
 

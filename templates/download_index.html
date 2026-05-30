@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <section class="panel">
+    <div class="panel-header">
+      <div>
+        <p class="eyebrow">Media index</p>
+        <h2>All GoPro clips by recording date</h2>
+      </div>
+      <form action="{{ url_for('download_index.build_index') }}" method="post">
+        <button type="submit" class="button {{ 'secondary' if media_index_summary else '' }}">
+          {{ 'Rebuild index' if media_index_summary else 'Build index' }}
+        </button>
+      </form>
+    </div>
+
+    {% if media_index_summary %}
+      <div class="index-status">
+        <strong>{{ media_index_summary.total_items }}</strong> clip{{ 's' if media_index_summary.total_items != 1 else '' }}
+        across <strong>{{ media_index_summary.total_dates }}</strong> date{{ 's' if media_index_summary.total_dates != 1 else '' }}
+        <span class="muted">· Last built {{ media_index_summary.built_at }}</span>
+      </div>
+
+      <form id="index-bulk-form" action="{{ url_for('download_index.download_dates_from_index') }}" method="post" class="dates-form">
+        <div class="dates-toolbar">
+          <button type="button" class="button secondary" id="select-all-index">Select all</button>
+          <button type="button" class="button secondary" id="clear-all-index">Clear all</button>
+          <span id="index-count-badge" class="pill pill-neutral">0 dates selected</span>
+        </div>
+        <div class="dates-actions">
+          <button type="submit" class="button" id="bulk-index-btn" disabled>
+            <span id="bulk-index-text">Download selected dates</span>
+          </button>
+        </div>
+      </form>
+
+      <div class="date-grid">
+        {% for group in media_index_summary.groups %}
+          <article class="date-card {{ 'date-card-complete' if group.remaining == 0 else '' }}">
+            <div class="date-card-header">
+              <input type="checkbox" name="dates" value="{{ group.date }}" class="index-date-select" form="index-bulk-form" />
+              <span class="date-card-date">{{ group.date }}</span>
+              <span class="pill {{ 'pill-success' if group.remaining == 0 else 'pill-neutral' }}">{{ group.count }} clips</span>
+            </div>
+            <div class="date-card-progress">
+              <span class="muted">{{ group.downloaded }}/{{ group.count }} downloaded</span>
+              {% if group.remaining > 0 %}
+                <span class="pill pill-warning">{{ group.remaining }} left</span>
+              {% else %}
+                <span class="pill pill-success">Complete</span>
+              {% endif %}
+            </div>
+            <form action="{{ url_for('download_index.download_date_from_index') }}" method="post">
+              <input type="hidden" name="date" value="{{ group.date }}" />
+              <button type="submit" class="button secondary date-download-btn" {{ 'disabled' if group.remaining == 0 else '' }}>
+                {% if group.remaining == 0 %}All downloaded{% else %}Download ({{ group.remaining }} left){% endif %}
+              </button>
+            </form>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="index-empty">
+        <p>No index built yet. Click Build index to scan all clips.</p>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

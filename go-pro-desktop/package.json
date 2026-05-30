@@ -17,6 +17,6 @@
   },
   "homepage": "https://github.com/itsankoff/gopro-plus#readme",
   "dependencies": {
-    "electron": "^27.0.2"
+    "electron": "^39.8.1"
   }
 }

@@ -1,0 +1,315 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <section class="panel" id="download-tracker">
+    <div class="panel-header">
+      <div>
+        <p class="eyebrow">Download Manager</p>
+        <h2>Download jobs and progress</h2>
+      </div>
+      {% set incomplete_jobs = download_tracker | selectattr('status', 'ne', 'complete') | list %}
+      <div class="tracker-header-actions">
+        <form action="{{ url_for('download_tracker.verify_download_coverage_page') }}" method="post">
+          <button type="submit" class="button secondary tracker-verify-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 12l2 2 4-4"></path>
+              <path d="M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9 9 4.03 9 9z"></path>
+            </svg>
+            Verify against GoPro cloud
+          </button>
+        </form>
+        {% if incomplete_jobs %}
+          <form action="{{ url_for('download_tracker.download_all_incomplete') }}" method="post">
+            <button type="submit" class="button primary tracker-incomplete-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Download all incomplete ({{ incomplete_jobs | length }})
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="tracker-verify-card status-{{ download_verification.status }}">
+      <div class="tracker-verify-copy">
+        <p class="tracker-verify-eyebrow">Cloud Verification</p>
+        {% if download_verification.checked_at %}
+          {% if download_verification.status == 'complete' %}
+            <h3>Everything on GoPro is accounted for locally.</h3>
+            <p>
+              Last checked {{ download_verification.checked_at }}.
+              Compared {{ download_verification.total_available }} GoPro item{{ 's' if download_verification.total_available != 1 else '' }} against your local manifest.
+            </p>
+          {% elif download_verification.status == 'incomplete' %}
+            <h3>Some GoPro media still has not been downloaded.</h3>
+            <p>
+              Last checked {{ download_verification.checked_at }}.
+              {{ download_verification.missing_count }} of {{ download_verification.total_available }} GoPro item{{ 's' if download_verification.total_available != 1 else '' }} are missing locally.
+            </p>
+          {% elif download_verification.status == 'unknown' %}
+            <h3>Verification is inconclusive.</h3>
+            <p>
+              Last checked {{ download_verification.checked_at }}.
+              GoPro returned zero cloud media items, so coverage cannot be confirmed right now.
+            </p>
+            {% if download_verification.warning %}
+              <p>{{ download_verification.warning }}</p>
+            {% endif %}
+          {% else %}
+            <h3>No verification has been recorded yet.</h3>
+            <p>Run a verification to compare your local download manifest with everything currently available in your GoPro cloud library.</p>
+          {% endif %}
+        {% else %}
+          <h3>No verification has been recorded yet.</h3>
+          <p>Run a verification to compare your local download manifest with everything currently available in your GoPro cloud library.</p>
+        {% endif %}
+      </div>
+      <dl class="tracker-verify-stats">
+        <div>
+          <dt>Available in cloud</dt>
+          <dd>{{ download_verification.total_available or 0 }}</dd>
+        </div>
+        <div>
+          <dt>Matched locally</dt>
+          <dd>{{ download_verification.matched_count or 0 }}</dd>
+        </div>
+        <div>
+          <dt>Missing locally</dt>
+          <dd>{{ download_verification.missing_count or 0 }}</dd>
+        </div>
+        <div>
+          <dt>Manifest extras</dt>
+          <dd>{{ download_verification.extra_downloaded_count or 0 }}</dd>
+        </div>
+      </dl>
+      {% if download_verification.missing_dates %}
+        <div class="tracker-verify-dates">
+          <p class="tracker-verify-list-title">Dates with missing media</p>
+          <ul>
+            {% for item in download_verification.missing_dates %}
+              <li>
+                <strong>{{ item.date }}</strong>
+                <span>{{ item.missing_count }} missing of {{ item.total_count }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% elif download_verification.checked_at %}
+        <div class="tracker-verify-dates tracker-verify-dates-complete">
+          <p class="tracker-verify-list-title">Date check</p>
+          <p>Every scanned GoPro date is fully represented in your local manifest.</p>
+        </div>
+      {% endif %}
+      {% if download_verification.extra_downloaded_ids %}
+        <div class="tracker-verify-extra">
+          <p class="tracker-verify-list-title">Manifest items not found in GoPro cloud</p>
+          <p>{{ download_verification.extra_downloaded_ids | join(', ') }}</p>
+        </div>
+      {% endif %}
+    </div>
+
+    {% if download_tracker %}
+      <div class="tracker-list">
+        {% for job in download_tracker %}
+          <article class="tracker-job">
+            <!-- Job header -->
+            <div class="tracker-job-header">
+              <div class="tracker-job-info">
+                <h3 class="tracker-job-title">{{ job.date }}</h3>
+                <p class="tracker-job-meta">
+                  <span class="tracker-time">{{ job.updated_at }}</span>
+                  <span class="tracker-separator">·</span>
+                  <span class="tracker-chunks">{{ job.completed_chunks }}/{{ job.total_chunks }} chunks</span>
+                  {% if job.pending_chunks > 0 %}
+                    <span class="tracker-separator">·</span>
+                    <span class="tracker-pending-label">{{ job.pending_chunks }} pending</span>
+                  {% endif %}
+                  {% if job.failed_chunks > 0 %}
+                    <span class="tracker-separator">·</span>
+                    <span class="tracker-failed">{{ job.failed_chunks }} failed</span>
+                  {% endif %}
+                </p>
+              </div>
+              <span class="status-badge status-{{ job.status }}">{{ job.status }}</span>
+            </div>
+
+            <!-- Overall progress bar -->
+            <div class="tracker-progress-container">
+              <div class="tracker-progress-bar">
+                <div class="tracker-progress-fill" style="width: {{ (job.completed_chunks / job.total_chunks * 100) if job.total_chunks > 0 else 0 }}%"></div>
+              </div>
+              <span class="tracker-progress-text">
+                {{ job.completed_chunks }}/{{ job.total_chunks }} chunks completed
+                {% if job.total_chunks > 0 %}
+                  ({{ (job.completed_chunks / job.total_chunks * 100) | int }}%)
+                {% endif %}
+              </span>
+            </div>
+
+            <!-- Form wrapping chunks + actions so formaction works on buttons -->
+            <form method="post" class="tracker-job-form" id="job-form-{{ job.job_id }}">
+              <input type="hidden" name="job_id" value="{{ job.job_id }}" />
+
+              <!-- Chunks details -->
+              <div class="tracker-chunks-container{% if job.pending_chunks > 0 %} has-selectable{% endif %}">
+                <div class="tracker-chunks-header">
+                  {% if job.pending_chunks > 0 %}
+                    <span class="chunks-col-select">
+                      <input type="checkbox" class="select-all-cb chunk-select-cb"
+                             title="Select / deselect all pending"
+                             data-form="job-form-{{ job.job_id }}" />
+                    </span>
+                  {% endif %}
+                  <span class="chunks-col-name">Chunk</span>
+                  <span class="chunks-col-info">Files</span>
+                  <span class="chunks-col-status">Status</span>
+                </div>
+
+                {% for chunk in job.chunks %}
+                  <div class="tracker-chunk-row tracker-chunk-{{ chunk.status }}">
+                    {% if job.pending_chunks > 0 %}
+                      <div class="chunks-col-select">
+                        {% if chunk.status == 'pending' %}
+                          <input type="checkbox" name="chunk_numbers"
+                                 value="{{ chunk.chunk_number }}"
+                                 class="chunk-select-cb"
+                                 checked />
+                        {% endif %}
+                      </div>
+                    {% endif %}
+                    <div class="chunks-col-name">
+                      <span class="chunk-number">Part {{ chunk.chunk_number }}</span>
+                    </div>
+                    <div class="chunks-col-info">
+                      <span class="chunk-item-count">{{ chunk.item_count }} clip{{ "s" if chunk.item_count != 1 else "" }}</span>
+                    </div>
+                    <div class="chunks-col-status">
+                      <span class="chunk-status-badge chunk-status-{{ chunk.status }}">
+                        {{ chunk.status_label }}
+                      </span>
+                      {% if chunk.attempts %}
+                        <span class="chunk-attempts">{{ chunk.attempts }} attempt{{ "s" if chunk.attempts != 1 else "" }}</span>
+                      {% endif %}
+                    </div>
+                  </div>
+
+                  {% if chunk.last_error %}
+                    <div class="tracker-chunk-error{% if job.pending_chunks > 0 %} with-select-col{% endif %}">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                      </svg>
+                      <span>{{ chunk.last_error }}</span>
+                    </div>
+                  {% endif %}
+                {% endfor %}
+              </div>
+
+              <!-- Action buttons -->
+              <div class="tracker-actions">
+                {% if job.pending_chunks > 0 %}
+                  <button type="submit"
+                          formaction="{{ url_for('download_tracker.download_selected_chunks') }}"
+                          class="button primary"
+                          id="dl-btn-{{ job.job_id }}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="7 10 12 15 17 10"></polyline>
+                      <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span id="dl-btn-label-{{ job.job_id }}">Download {{ job.pending_chunks }} pending</span>
+                  </button>
+                {% endif %}
+                {% if job.failed_chunks > 0 %}
+                  <button type="submit"
+                          formaction="{{ url_for('download_tracker.retry_download_tracker_job') }}"
+                          class="button {% if job.pending_chunks > 0 %}secondary{% else %}primary{% endif %}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+                      <path d="M21 3v5h-5"></path>
+                      <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+                      <path d="M3 21v-5h5"></path>
+                    </svg>
+                    Retry {{ job.failed_chunks }} failed
+                  </button>
+                {% endif %}
+                {% if job.status == 'complete' %}
+                  <div class="tracker-success-message">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    All chunks completed
+                  </div>
+                {% endif %}
+              </div>
+            </form>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <p class="empty-title">No downloads tracked yet</p>
+        <p class="empty-subtitle">Download history will appear here as you start new downloads</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <script>
+    // For each job form that has selectable pending chunks:
+    // - "Select all" header checkbox toggles all chunk checkboxes
+    // - Checking/unchecking individual chunks updates the header checkbox state
+    // - The "Download selected" button label updates with the checked count
+    document.querySelectorAll('.select-all-cb[data-form]').forEach(function (selectAll) {
+      var formId = selectAll.dataset.form;
+      var form = document.getElementById(formId);
+      if (!form) return;
+      var cbs = Array.from(form.querySelectorAll('input[name="chunk_numbers"]'));
+      var btn = form.querySelector('[id^="dl-btn-"]');
+      var btnLabel = form.querySelector('[id^="dl-btn-label-"]');
+
+      function updateLabel() {
+        var checked = cbs.filter(function (cb) { return cb.checked; }).length;
+        if (btnLabel) btnLabel.textContent = 'Download ' + checked + ' pending';
+        if (btn) btn.disabled = checked === 0;
+      }
+
+      function syncSelectAll() {
+        selectAll.indeterminate = false;
+        var checked = cbs.filter(function (cb) { return cb.checked; }).length;
+        if (checked === 0) {
+          selectAll.checked = false;
+        } else if (checked === cbs.length) {
+          selectAll.checked = true;
+        } else {
+          selectAll.indeterminate = true;
+        }
+      }
+
+      selectAll.addEventListener('change', function () {
+        cbs.forEach(function (cb) { cb.checked = selectAll.checked; });
+        updateLabel();
+      });
+
+      cbs.forEach(function (cb) {
+        cb.addEventListener('change', function () {
+          syncSelectAll();
+          updateLabel();
+        });
+      });
+
+      // Initialise
+      syncSelectAll();
+      updateLabel();
+    });
+  </script>
+{% endblock %}
+

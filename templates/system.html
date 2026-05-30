@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <section class="panel-stack">
+    <article class="panel">
+      <div class="panel-header">
+        <div>
+          <p class="eyebrow">File browser</p>
+          <h2>Browse mounted locations</h2>
+        </div>
+      </div>
+
+      <div class="browser-toolbar">
+        <button type="button" class="button secondary" data-open-folder-picker>Open folder picker</button>
+        <div class="browser-root-list">
+          {% for root in browser_roots %}
+            <button type="button" class="root-chip" data-open-root="{{ root.path }}">{{ root.label }}</button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="breadcrumb" id="current-breadcrumb">{{ download_path }}</div>
+    </article>
+
+    <article class="panel">
+      <div class="panel-header">
+        <div>
+          <p class="eyebrow">Storage</p>
+          <h2>Disk usage</h2>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total</div>
+          <div class="stat-value">{{ storage.total_gb }} GB</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Used</div>
+          <div class="stat-value">{{ storage.used_gb }} GB</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Free</div>
+          <div class="stat-value">{{ storage.free_gb }} GB</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Usage</div>
+          <div class="stat-value">{{ storage.percent }}%</div>
+        </div>
+      </div>
+    </article>
+
+    <article class="panel" id="activity">
+      <div class="panel-header">
+        <div>
+          <p class="eyebrow">Logs</p>
+          <h2>Recent activity</h2>
+        </div>
+      </div>
+      {% if recent_activity %}
+        <ul class="activity-list">
+          {% for entry in recent_activity %}
+            <li class="activity-item {{ entry.level }}">
+              <span class="activity-time">{{ entry.time }}</span>
+              <span class="activity-message">{{ entry.message }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">Nothing to show yet.</p>
+      {% endif %}
+    </article>
+  </section>
+{% endblock %}

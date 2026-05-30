@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <title>GoPro Plus Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">GP</div>
+        <div>
+          <div class="brand-title">GoPro Plus</div>
+          <div class="brand-subtitle">Local dashboard</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Primary">
+        <a class="{{ 'active' if active_page == 'home' else '' }}" href="{{ url_for('home.index') }}">Home</a>
+        <a class="{{ 'active' if active_page == 'setup' else '' }}" href="{{ url_for('setup.setup_page') }}">Setup credentials</a>
+        <a class="{{ 'active' if active_page == 'downloads' else '' }}" href="{{ url_for('downloads.download_management_page') }}">Download management</a>
+        <a class="{{ 'active' if active_page == 'system' else '' }}" href="{{ url_for('system.system_page') }}">Other pages</a>
+      </nav>
+
+      <section class="sidebar-card">
+        <div class="sidebar-card-title">Approved locations</div>
+        {% if approved_locations %}
+          <ul class="location-list">
+            {% for location in approved_locations %}
+              <li>
+                <button type="button" class="location-chip" data-select-path="{{ location.path }}">
+                  <span>{{ location.label }}</span>
+                  <small>{{ location.path }}</small>
+                </button>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted">No saved locations yet.</p>
+        {% endif %}
+      </section>
+
+      <section class="sidebar-card status-card">
+        <div class="sidebar-card-title">Docker status</div>
+        <div class="status-line {{ 'success' if docker_status.socket_available else 'warning' }}">
+          <span class="status-dot"></span>
+          <span>{{ 'Docker socket available' if docker_status.socket_available else 'Docker socket not exposed' }}</span>
+        </div>
+        <div class="muted">{{ 'Running in container' if docker_status.in_container else 'Running locally' }}</div>
+        <div class="muted">{{ docker_status.mount_note }}</div>
+      </section>
+    </aside>
+
+    <main class="content">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">GoPro media manager</p>
+          <h1>{{ page_title }}</h1>
+          <p class="lead">{{ page_subtitle }}</p>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="button secondary" data-open-folder-picker>Browse folder</button>
+          <a class="button" href="{{ url_for('downloads.download_management_page') }}">Go to downloads</a>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <section class="alerts" aria-live="polite">
+            {% for category, message in messages %}
+              <div class="alert {{ category }}">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      {% if active_page == 'downloads' %}
+        <section class="panel" style="margin-bottom: 1rem;">
+          <div class="quick-actions">
+            <a href="{{ url_for('downloads.download_management_page') }}" class="quick-action">Overview</a>
+            <a href="{{ url_for('download_index.download_index_page') }}" class="quick-action">Index</a>
+            <a href="{{ url_for('download_tracker.download_tracker_page') }}" class="quick-action">Tracker</a>
+            <a href="{{ url_for('download_files.download_files_page') }}" class="quick-action">Files</a>
+          </div>
+        </section>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <div class="modal" id="folder-modal" aria-hidden="true" role="dialog" aria-labelledby="folder-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">Folder picker</p>
+          <h2 id="folder-modal-title">Select a download folder</h2>
+        </div>
+        <button type="button" class="icon-button" data-close-folder-picker aria-label="Close folder picker">&times;</button>
+      </div>
+      <div class="modal-breadcrumb" id="folder-breadcrumb"></div>
+      <div class="modal-root-chips" id="modal-root-chips"></div>
+      <div class="folder-list" id="folder-list"></div>
+      <div class="modal-footer">
+        <button type="button" class="button secondary" data-go-parent>Up one level</button>
+        <button type="button" class="button" data-use-current-folder>Use this folder</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.APP_CONFIG = {
+      browseApiUrl: "{{ url_for('system.api_list_folders') }}",
+      browserRoots: {{ browser_roots | tojson }},
+      currentPath: {{ download_path | tojson }},
+    };
+  </script>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>
