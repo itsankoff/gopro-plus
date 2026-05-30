@@ -14,6 +14,53 @@ to use the web interface.
 * 📝 Article: [https://thetooth.io/blog/gopro-plus-downloader/](https://thetooth.io/blog/gopro-plus-downloader/)
 
 
+## GitHub Container Image (GHCR)
+
+This repository now publishes Docker images from GitHub Actions to:
+
+* `ghcr.io/onellan/gopro-plus:latest` (default branch)
+* `ghcr.io/onellan/gopro-plus:<branch-name>` (branch builds)
+* `ghcr.io/onellan/gopro-plus:sha-<commit>` (immutable commit tags)
+
+You can pull and run the image directly without building locally.
+
+### Pull
+
+```bash
+docker pull ghcr.io/onellan/gopro-plus:latest
+```
+
+### Run Web UI
+
+```bash
+docker run --rm --name gopro-webui \
+        -p 8080:8080 \
+        -e MODE=web-ui \
+        -e GOPRO_AUTH_TOKEN='<gopro-auth-token>' \
+        -e GOPRO_USER_ID='<gopro-user-id>' \
+        -v ./download:/app/download \
+        ghcr.io/onellan/gopro-plus:latest
+```
+
+### Run CLI mode
+
+```bash
+docker run --rm --name gopro-cli \
+        -e AUTH_TOKEN='<gopro-auth-token>' \
+        -e USER_ID='<gopro-user-id>' \
+        -v ./download:/app/download \
+        ghcr.io/onellan/gopro-plus:latest
+```
+
+### Using private packages
+
+If the package is private, authenticate first:
+
+```bash
+echo <github_token> | docker login ghcr.io -u <github_username> --password-stdin
+```
+
+
 ## Usage (Docker environment)
 
 For `<AUTH_TOKEN>` and `<USER_ID>` check [Environment Variables](#environment-variables)
